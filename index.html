@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Input</title>
+  <style>
+    :root { --accent:#0078d7; --bg:#f4f7fa; --card:#fff; --text:#222; --muted:#666; --border:#e6e9ef; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; padding: 32px;
+      display: grid; place-items: start center; gap: 24px;
+    }
+    .card {
+      background: var(--card); width: min(820px, 95vw);
+      border-radius: 14px; box-shadow: 0 10px 24px rgba(0,0,0,.08);
+      padding: 24px 28px;
+    }
+    h2, h3 { margin: 0 0 16px; font-weight: 650; letter-spacing:.2px; }
+    .form-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 20px; margin-top: 8px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 14px; color: var(--muted); }
+    input {
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,120,215,.15); }
+    .actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+    button {
+      padding: 10px 14px; border: 0; border-radius: 9px; font-weight: 600; cursor: pointer;
+      background: var(--accent); color: #fff; transition: transform .02s ease-in, opacity .2s;
+    }
+    button:hover { opacity: .95; }
+    button:active { transform: translateY(1px); }
+    .btn-danger { background: #d83a3a; }
+    .table-wrap { overflow-x: auto; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; border-radius: 10px; overflow: hidden; }
+    thead th {
+      text-align: left; background: #f0f3f9; color: #1a1f2e; font-weight: 650; padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td { padding: 12px; border-bottom: 1px solid var(--border); }
+    .empty { color: var(--muted); padding: 12px; }
+    .badge {
+      display:inline-block; min-width: 28px; text-align:center; padding: 2px 8px; border-radius: 999px;
+      background: #eef5ff; color: #234; font-weight: 600; font-size: 13px;
+    }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <!-- FORM CARD -->
+  <div class="card">
+    <h2>Student Information</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="fn">First Name</label>
+        <input id="fn" type="text" placeholder="Enter first name" />
+      </div>
+      <div class="field">
+        <label for="ln">Last Name</label>
+        <input id="ln" type="text" placeholder="Enter last name" />
+      </div>
+      <div class="field">
+        <label for="age">Age</label>
+        <input id="age" type="number" placeholder="Enter age" min="0" />
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" placeholder="Enter email" />
+      </div>
+      <div class="actions">
+        <button id="addBtn" type="button">Add Student</button>
+        <button id="clearBtn" type="button" class="btn-danger">Clear All</button>
+        <button id="exportBtn" type="button">Export to data.txt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIST CARD -->
+  <div class="card">
+    <h3>Student List</h3>
+    <div class="table-wrap">
+      <table aria-label="Student List">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>First</th>
+            <th>Last</th>
+            <th>Age</th>
+            <th>Email</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="studentTbody">
+          <tr class="empty"><td colspan="6">No students yet — add one above.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // Constructor
+    function Student(firstName, lastName, age, email) {
+      this.firstName = firstName;
+      this.lastName = lastName;
+      this.age = age;
+      this.email = email;
+      this.displayInfo = () =>
+        `${this.firstName} ${this.lastName}, Age: ${this.age}, Email: ${this.email}`;
+    }
+
+    const studentList = [];
+
+    const tbody = document.getElementById("studentTbody");
+    const addBtn = document.getElementById("addBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const exportBtn = document.getElementById("exportBtn");
+
+    function getInputs() {
+      const fn = document.getElementById("fn").value.trim();
+      const ln = document.getElementById("ln").value.trim();
+      const ageStr = document.getElementById("age").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const age = Number(ageStr);
+
+      if (!fn || !ln || !ageStr || !email) {
+        alert("Please fill in all fields."); return null;
+      }
+      if (!Number.isFinite(age) || age < 0) {
+        alert("Please enter a valid non-negative age."); return null;
+      }
+      return { fn, ln, age, email };
+    }
+
+    function clearInputs() {
+      document.getElementById("fn").value = "";
+      document.getElementById("ln").value = "";
+      document.getElementById("age").value = "";
+      document.getElementById("email").value = "";
+      document.getElementById("fn").focus();
+    }
+
+    function renderTable() {
+      if (studentList.length === 0) {
+        tbody.innerHTML = `<tr class="empty"><td colspan="6">No students yet — add one above.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = studentList.map((s, i) => `
+        <tr>
+          <td><span class="badge">${i + 1}</span></td>
+          <td>${escapeHtml(s.firstName)}</td>
+          <td>${escapeHtml(s.lastName)}</td>
+          <td>${s.age}</td>
+          <td>${escapeHtml(s.email)}</td>
+          <td>
+            <button type="button" class="btn-danger" data-action="delete" data-index="${i}">Remove</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    addBtn.addEventListener("click", () => {
+      const vals = getInputs();
+      if (!vals) return;
+
+      const newStudent = new Student(vals.fn, vals.ln, vals.age, vals.email);
+      studentList.push(newStudent);
+      renderTable();
+      clearInputs();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      if (studentList.length && !confirm("Clear the entire student list?")) return;
+      studentList.length = 0;
+      renderTable();
+    });
+
+    tbody.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-action='delete']");
+      if (!btn) return;
+      const idx = Number(btn.dataset.index);
+      if (!Number.isInteger(idx)) return;
+      studentList.splice(idx, 1);
+      renderTable();
+    });
+
+    // --- EXPORT FUNCTIONALITY ---
+    exportBtn.addEventListener("click", () => {
+      if (studentList.length === 0) {
+        alert("No data to export."); return;
+      }
+
+      // Create plain text content
+      let content = "First Name, Last Name, Age, Email\n";
+      studentList.forEach(s => {
+        content += `${s.firstName}, ${s.lastName}, ${s.age}, ${s.email}\n`;
+      });
+
+      // Convert to blob and trigger download
+      const blob = new Blob([content], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "data.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    renderTable();
+  </script>
+</body>
+</html>
+
